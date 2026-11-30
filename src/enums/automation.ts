@@ -33,7 +33,10 @@ export enum AutomationRunStatus {
   RUNNING = "running",
   COMPLETED = "completed",
   FAILED = "failed",
+  // Stopped early by something other than a filter (deleted media, a missing connection, a rate limit).
   KILLED = "killed",
+  // A filter did not match, so the run (or that path of it) stopped there. Not a failure and not retried.
+  SKIPPED = "skipped",
 }
 
 export enum AutomationIOType {
