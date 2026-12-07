@@ -26,12 +26,14 @@ export enum MenuItemId {
 /** Sidebar sections that can be reordered or hidden as blocks (primary/ungrouped and Folders stay fixed). */
 export enum SectionId {
   Content = 'content',
+  Build = 'build',
+  /** Shown to users as "Manage"; the id stays so saved preferences keep working. */
   Workspace = 'workspace',
   Agents = 'agents',
 }
 
 /** Sections the user is allowed to reorder or hide. */
-export const MANAGEABLE_SECTION_IDS: SectionId[] = [SectionId.Content, SectionId.Workspace];
+export const MANAGEABLE_SECTION_IDS: SectionId[] = [SectionId.Content, SectionId.Build, SectionId.Workspace];
 
 /** Profile-menu items the user is allowed to manage. */
 export const PROFILE_MANAGEABLE_IDS: MenuItemId[] = [MenuItemId.AiAssistant, MenuItemId.Fields];
