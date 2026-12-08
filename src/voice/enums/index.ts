@@ -16,6 +16,7 @@ export * from "./integration.js";
 export * from "./livekit.js";
 export * from "./notification.js";
 export * from "./organization.js";
+export * from "./planError.js";
 export * from "./providers.js";
 export * from "./responsePace.js";
 export * from "./structuredOutput.js";
