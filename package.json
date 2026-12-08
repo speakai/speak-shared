@@ -1,6 +1,6 @@
 {
   "name": "@speakai/shared",
-  "version": "2.1.60",
+  "version": "2.1.89",
   "description": "Shared types, enums and interfaces for Speak AI platform",
   "type": "module",
   "main": "dist/index.js",
@@ -47,9 +47,9 @@
     "README.md"
   ],
   "devDependencies": {
-    "@vitest/coverage-v8": "^4.1.2",
+    "@vitest/coverage-v8": "^5.1.2",
     "typescript": "^5.4.0",
-    "vitest": "^4.1.2"
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "zod": "^4.4.3"

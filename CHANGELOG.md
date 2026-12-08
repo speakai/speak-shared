@@ -1,5 +1,121 @@
 # Changelog
 
+## v2.1.89 (2026-12-08)
+
+- Maintenance release
+
+## v2.1.88 (2026-12-08)
+
+- Maintenance release
+
+## v2.1.87 (2026-12-08)
+
+- Maintenance release
+
+## v2.1.86 (2026-11-30)
+
+- Maintenance release
+
+## v2.1.85 (2026-11-20)
+
+- Maintenance release
+
+## v2.1.84 (2026-11-19)
+
+- Maintenance release
+
+## v2.1.83 (2026-11-19)
+
+- Maintenance release
+
+## v2.1.82 (2026-11-18)
+
+- Maintenance release
+
+## v2.1.81 (2026-11-18)
+
+- Maintenance release
+
+## v2.1.80 (2026-11-17)
+
+- Maintenance release
+
+## v2.1.79 (2026-11-17)
+
+- Maintenance release
+
+## v2.1.78 (2026-11-17)
+
+- Maintenance release
+
+## v2.1.77 (2026-11-16)
+
+- Maintenance release
+
+## v2.1.76 (2026-11-16)
+
+- Maintenance release
+
+## v2.1.75 (2026-11-05)
+
+- Maintenance release
+
+## v2.1.74 (2026-11-03)
+
+- Maintenance release
+
+## v2.1.73 (2026-11-02)
+
+- Maintenance release
+
+## v2.1.72 (2026-10-28)
+
+- Maintenance release
+
+## v2.1.71 (2026-10-28)
+
+- Maintenance release
+
+## v2.1.70 (2026-10-28)
+
+- Maintenance release
+
+## v2.1.69 (2026-10-28)
+
+- Maintenance release
+
+## v2.1.68 (2026-10-28)
+
+- Maintenance release
+
+## v2.1.67 (2026-10-27)
+
+- Maintenance release
+
+## v2.1.66 (2026-10-27)
+
+- Maintenance release
+
+## v2.1.65 (2026-10-27)
+
+- Maintenance release
+
+## v2.1.64 (2026-10-27)
+
+- Maintenance release
+
+## v2.1.63 (2026-10-21)
+
+- Maintenance release
+
+## v2.1.62 (2026-10-20)
+
+- Maintenance release
+
+## v2.1.61 (2026-10-20)
+
+- Maintenance release
+
 ## v2.1.60 (2026-10-19)
 
 - Maintenance release
