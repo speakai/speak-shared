@@ -33,8 +33,16 @@ export enum SectionId {
   Agents = 'agents',
 }
 
-/** Sections the user is allowed to reorder or hide. */
-export const MANAGEABLE_SECTION_IDS: SectionId[] = [SectionId.Content, SectionId.Build, SectionId.Workspace];
+/**
+ * Sections the user is allowed to reorder or hide, in their default order. Agents sits between
+ * Content and Build, where the sidebar shows it by default.
+ */
+export const MANAGEABLE_SECTION_IDS: SectionId[] = [
+  SectionId.Content,
+  SectionId.Agents,
+  SectionId.Build,
+  SectionId.Workspace,
+];
 
 /** Profile-menu items the user is allowed to manage. */
 export const PROFILE_MANAGEABLE_IDS: MenuItemId[] = [MenuItemId.AiAssistant, MenuItemId.Fields];
