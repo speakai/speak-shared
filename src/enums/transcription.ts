@@ -14,6 +14,7 @@ export enum TranscriptionEngine {
   ASSEMBLY = 'assembly',
   DEEPGRAM = 'deepgram',
   AWS = 'aws',
+  SPEAK = 'speak',
 }
 
 export enum TranscriptionJobState {
