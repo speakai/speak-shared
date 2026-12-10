@@ -126,6 +126,7 @@
 
 ## Unreleased
 
+- Added `TranscriptionEngine.SPEAK` (`speak`), Speak's own transcription service, so its stored results can be typed like the other engines. Nothing selects it yet.
 - `MANAGEABLE_SECTION_IDS` now includes `SectionId.Agents` (`agents`), between Content and Build, so a saved sidebar preference may hide or reorder the Agents section. The other ids and their order are unchanged.
 - Added `ABSOLUTE_MAX_SESSION_MINUTES` (60) and `resolveSessionLimitMinutes(stored)`, the minutes a voice call may run: the stored length, or 60 when it is missing, zero, negative or not a number, and never more than 60. Added `VoicePlanErrorCode` (`voice_agent_limit`, `phone_numbers_locked`, `voice_avatars_locked`, `knowledge_base_file_limit`), the errorCode the API returns when a voice action is beyond the plan, and the `isVoicePlanErrorCode` guard.
 - Added `OfferErrorCode` values `BOT_CHECK_FAILED`, `GUEST_CHECKOUT_EXPIRED`, `OFFER_ALREADY_CLAIMED`, `OFFER_PAGE_SIGN_IN_ONLY` and `GUEST_CHECKOUT_OPEN` (a checkout for this email is already open in another tab) for paying for an offer before signing in. Added `OfferFlowArm` (`account_first`, `pay_first`), `OFFER_PAGE_SLUG_PATTERN` (`/^[a-z0-9-]{3,40}$/`) and `OFFER_PAGE_TEXT_LIMITS`, the longest each offer audience page text field may be, in `enums/subscription`.

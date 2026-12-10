@@ -14,6 +14,8 @@ export enum TranscriptionEngine {
   ASSEMBLY = 'assembly',
   DEEPGRAM = 'deepgram',
   AWS = 'aws',
+  // Speak's own transcription service. Recognised for stored results only; nothing selects it yet.
+  SPEAK = 'speak',
 }
 
 export enum TranscriptionJobState {
