@@ -5,6 +5,7 @@ import {
   isVoicePlanErrorCode,
   resolveSessionLimitMinutes,
 } from "../src/index.js";
+import type { VoicePlanFeatures } from "../src/index.js";
 
 describe("resolveSessionLimitMinutes", () => {
   it("caps every call at 60 minutes", () => {
@@ -37,6 +38,7 @@ describe("VoicePlanErrorCode", () => {
       "phone_numbers_locked",
       "voice_agent_limit",
       "voice_avatars_locked",
+      "voice_concurrent_call_limit",
     ]);
   });
 
@@ -52,4 +54,21 @@ describe("VoicePlanErrorCode", () => {
       expect(isVoicePlanErrorCode(code)).toBe(false);
     },
   );
+});
+
+describe("VoicePlanFeatures", () => {
+  it("accepts a stored plan, an unlimited one and an empty one", () => {
+    const limited: VoicePlanFeatures = {
+      voiceAgent: { enabled: true, maxAgents: 3, phoneNumbers: false, avatars: false },
+      knowledgeBase: { enabled: true, maxFiles: 10 },
+    };
+    const unlimited: VoicePlanFeatures = {
+      voiceAgent: { enabled: true, maxAgents: null },
+      knowledgeBase: { enabled: true, maxFiles: null },
+    };
+    const empty: VoicePlanFeatures = {};
+    expect(limited.voiceAgent?.maxAgents).toBe(3);
+    expect(unlimited.knowledgeBase?.maxFiles).toBeNull();
+    expect(empty.voiceAgent).toBeUndefined();
+  });
 });

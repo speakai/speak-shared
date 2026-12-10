@@ -126,6 +126,7 @@
 
 ## Unreleased
 
+- Added `VoicePlanErrorCode.ConcurrentCalls` (`voice_concurrent_call_limit`), the errorCode the API returns when a voice call would run more calls at once than the plan allows. Added `VoicePlanFeatures`, the voice agent (`enabled`, `maxAgents`, `phoneNumbers`, `avatars`) and knowledge base (`enabled`, `maxFiles`) features on a plan, where a missing or null limit means unlimited.
 - Added `TranscriptionEngine.SPEAK` (`speak`) for transcripts produced by Speak AI's own transcription engine.
 - `MANAGEABLE_SECTION_IDS` now includes `SectionId.Agents` (`agents`), between Content and Build, so a saved sidebar preference may hide or reorder the Agents section. The other ids and their order are unchanged.
 - Added `ABSOLUTE_MAX_SESSION_MINUTES` (60) and `resolveSessionLimitMinutes(stored)`, the minutes a voice call may run: the stored length, or 60 when it is missing, zero, negative or not a number, and never more than 60. Added `VoicePlanErrorCode` (`voice_agent_limit`, `phone_numbers_locked`, `voice_avatars_locked`, `knowledge_base_file_limit`), the errorCode the API returns when a voice action is beyond the plan, and the `isVoicePlanErrorCode` guard.
