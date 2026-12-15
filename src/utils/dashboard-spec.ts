@@ -54,6 +54,9 @@ export type TableCardLayout = (typeof TABLE_CARD_LAYOUTS)[number];
 
 export const TABLE_PAGE_SIZE_MAX = 100;
 
+/** Most lines a table's long text cell shows before it clamps behind "Read more". */
+export const TABLE_LONG_TEXT_LINES_MAX = 6;
+
 export const HEX_COLOR_PATTERN = /^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 export const FONT_FAMILY_PATTERN = /^[A-Za-z0-9][A-Za-z0-9 ]{0,59}$/;
 

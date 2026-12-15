@@ -994,6 +994,13 @@ describe('table cards', () => {
     expect([0, 101, 2.5].map(withPageSize)).toEqual([false, false, false]);
   });
 
+  it('accepts longTextLines 1..6 and rejects values outside it', () => {
+    const withLines = (longTextLines: number) =>
+      dashboardSpecSchema.safeParse(table({ rowsAre: 'records', columns, longTextLines })).success;
+    expect([1, 2, 6].map(withLines)).toEqual([true, true, true]);
+    expect([0, 7, 2.5].map(withLines)).toEqual([false, false, false]);
+  });
+
   it('rejects display:"cards" on a groups table', () => {
     const result = dashboardSpecSchema.safeParse(table({
       rowsAre: 'groups',

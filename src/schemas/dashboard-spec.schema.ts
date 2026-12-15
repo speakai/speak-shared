@@ -21,6 +21,7 @@ import {
   MAX_JSON_DEPTH,
   SECTION_OVERVIEW_ID,
   TABLE_CARD_LAYOUTS,
+  TABLE_LONG_TEXT_LINES_MAX,
   TABLE_PAGE_SIZE_MAX,
   exceedsJsonDepth,
   rectsOverlap,
@@ -385,6 +386,8 @@ const tableConfigSchema = z
     sort: z.strictObject({ column: z.string().min(1), dir: z.enum(['asc', 'desc']) }).optional(),
     limit: z.number().int().min(1).max(500).optional(),
     pageSize: z.number().int().min(1).max(TABLE_PAGE_SIZE_MAX).optional(),
+    // Lines a long text cell shows before "Read more"; renderers pick their own default.
+    longTextLines: z.number().int().min(1).max(TABLE_LONG_TEXT_LINES_MAX).optional(),
     searchable: z.boolean().optional(),
     rowClick: z.enum(['openMedia', 'none']).optional(),
     // Records tables show a leading media-name column; set false to hide it when
