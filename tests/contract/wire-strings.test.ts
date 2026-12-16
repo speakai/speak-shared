@@ -12,6 +12,7 @@ import {
   PushNotificationAction,
   PushNotificationType,
   SSOType,
+  ClaudeSignInErrorCode,
   getPushNotificationConfig,
 } from "../../src/index.js";
 
@@ -38,6 +39,21 @@ describe("API error codes the apps match on", () => {
     [AuthErrorCode.INVALID_OFFER_LINK, "INVALID_OFFER_LINK"],
   ])("keeps auth error code %s", (actual, expected) => {
     expect(actual).toBe(expected);
+  });
+});
+
+describe("Claude sign-in error codes the apps match on", () => {
+  it("keeps every code", () => {
+    expect(Object.values(ClaudeSignInErrorCode)).toEqual([
+      "CLAUDE_SIGNIN_DISABLED",
+      "CLAUDE_SIGNIN_FAILED",
+      "CLAUDE_LINK_REQUIRED",
+      "CLAUDE_LINK_EXPIRED",
+      "CLAUDE_LINK_ACCOUNT_MISMATCH",
+      "CLAUDE_ALREADY_LINKED",
+      "CLAUDE_EMAIL_CODE_REQUIRED",
+      "CLAUDE_CODE_EXPIRED",
+    ]);
   });
 });
 
