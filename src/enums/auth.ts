@@ -3,6 +3,7 @@ export enum SSOType {
   MICROSOFT = 'microsoft',
   APPLE = 'apple',
   FACEBOOK = 'facebook',
+  CLAUDE = 'claude',
 }
 
 export enum DevicePlatform {
