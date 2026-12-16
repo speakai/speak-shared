@@ -333,7 +333,8 @@ const linkColumnTargetSchema = z.strictObject({
       const parsed = parseLinkTemplate(url);
       if (!parsed.ok) ctx.addIssue({ code: 'custom', message: parsed.reason });
     }),
-  label: z.string().min(1),
+  /** Link text. Optional: without it the viewer shows the column header. */
+  label: z.string().min(1).optional(),
 });
 
 /**

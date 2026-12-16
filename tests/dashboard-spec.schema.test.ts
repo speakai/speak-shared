@@ -1023,15 +1023,15 @@ describe('link columns', () => {
     expect(columnSchema.safeParse({ ...LINK, link: { ...LINK.link, url } }).success).toBe(true);
   });
 
-  it('requires a non-empty label and rejects thresholds, extra keys and a second target', () => {
+  it('accepts a missing label, rejects an empty one, and rejects thresholds, extra keys and a second target', () => {
     const bad = [
       { ...LINK, link: { ...LINK.link, label: '' } },
-      { ...LINK, link: { url: TEMPLATE } },
       { ...LINK, thresholds: [{ when: { op: 'gt', value: 1 }, status: 'good' }] },
       { ...LINK, link: { ...LINK.link, target: '_self' } },
       { ...LINK, field: 'Status' },
     ];
     for (const col of bad) expect(columnSchema.safeParse(col).success, JSON.stringify(col)).toBe(false);
+    expect(columnSchema.safeParse({ ...LINK, link: { url: TEMPLATE } }).success).toBe(true);
   });
 
   it('rejects a link column on a groups table, at the column', () => {
