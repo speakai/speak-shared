@@ -1,5 +1,9 @@
 # Changelog
 
+## v2.1.95 (2026-12-16)
+
+- Maintenance release
+
 ## v2.1.94 (2026-12-16)
 
 - Maintenance release
