@@ -173,9 +173,6 @@ export function resolveDashboardIcon(name: string | null | undefined): Dashboard
 
 /* ── Link column URL template ────────────────────────────────────────────── */
 
-export const LINK_TEMPLATE_MAX_LENGTH = 500;
-export const LINK_TEMPLATE_MAX_PLACEHOLDERS = 4;
-
 /** The only placeholder a link template accepts: `{field:<12 hex field id>}`. Global, so reset `lastIndex` or use `matchAll`/`replace`. */
 export const LINK_TEMPLATE_PLACEHOLDER_PATTERN = /\{field:([0-9a-f]{12})\}/g;
 
@@ -196,9 +193,6 @@ export type ParsedLinkTemplate =
  * `/` that ends the host.
  */
 export function parseLinkTemplate(template: string): ParsedLinkTemplate {
-  if (template.length > LINK_TEMPLATE_MAX_LENGTH) {
-    return { ok: false, reason: `link url must be at most ${LINK_TEMPLATE_MAX_LENGTH} characters` };
-  }
   if (!template.startsWith('https://')) {
     return { ok: false, reason: 'link url must start with "https://"' };
   }
@@ -222,9 +216,6 @@ export function parseLinkTemplate(template: string): ParsedLinkTemplate {
   }
   if (fieldIds.length === 0) {
     return { ok: false, reason: 'link url must contain at least one {field:<field id>} placeholder' };
-  }
-  if (fieldIds.length > LINK_TEMPLATE_MAX_PLACEHOLDERS) {
-    return { ok: false, reason: `link url may contain at most ${LINK_TEMPLATE_MAX_PLACEHOLDERS} placeholders` };
   }
   return { ok: true, host, fieldIds };
 }

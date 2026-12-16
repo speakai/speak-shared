@@ -18,7 +18,6 @@ import { z } from 'zod';
 import {
   DASHBOARD_GRID_COLS,
   MAX_FILTER_DEPTH,
-  LINK_TEMPLATE_MAX_LENGTH,
   LINK_TEMPLATE_PLACEHOLDER_PATTERN,
   MAX_JSON_DEPTH,
   SECTION_OVERVIEW_ID,
@@ -330,12 +329,11 @@ const linkColumnTargetSchema = z.strictObject({
   url: z
     .string()
     .min(1)
-    .max(LINK_TEMPLATE_MAX_LENGTH)
     .superRefine((url, ctx) => {
       const parsed = parseLinkTemplate(url);
       if (!parsed.ok) ctx.addIssue({ code: 'custom', message: parsed.reason });
     }),
-  label: z.string().min(1).max(40),
+  label: z.string().min(1),
 });
 
 /**

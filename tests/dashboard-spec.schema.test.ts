@@ -1010,19 +1010,11 @@ describe('link columns', () => {
     ['a bare brace placeholder', 'https://app.example.com/{contactId}', 'placeholders must be'],
     ['a stray closing brace', `https://app.example.com/{field:${LOCATION_ID}}}`, 'placeholders must be'],
     ['no placeholder', 'https://app.example.com/static', 'at least one'],
-    ['five placeholders', `https://app.example.com/${`{field:${LOCATION_ID}}/`.repeat(5)}`, 'at most 4'],
   ])('rejects %s at the url path', (_label, url, message) => {
     const r = dashboardSpecSchema.safeParse(records([{ ...LINK, link: { ...LINK.link, url } }]));
     expect(r.success).toBe(false);
     const issue = r.error!.issues.find((i) => i.path.join('.') === 'widgets.0.config.columns.0.link.url');
     expect(issue?.message).toContain(message);
-  });
-
-  it('rejects a template over 500 characters', () => {
-    const url = `https://app.example.com/{field:${LOCATION_ID}}/${'a'.repeat(480)}`;
-    expect(url.length).toBeGreaterThan(500);
-    expect(columnSchema.safeParse({ ...LINK, link: { ...LINK.link, url } }).success).toBe(false);
-    expect(parseLinkTemplate(url).ok).toBe(false);
   });
 
   it('accepts four placeholders, a repeated id, and placeholders in the query and fragment', () => {
@@ -1031,10 +1023,9 @@ describe('link columns', () => {
     expect(columnSchema.safeParse({ ...LINK, link: { ...LINK.link, url } }).success).toBe(true);
   });
 
-  it('requires a 1-40 character label and rejects thresholds, extra keys and a second target', () => {
+  it('requires a non-empty label and rejects thresholds, extra keys and a second target', () => {
     const bad = [
       { ...LINK, link: { ...LINK.link, label: '' } },
-      { ...LINK, link: { ...LINK.link, label: 'x'.repeat(41) } },
       { ...LINK, link: { url: TEMPLATE } },
       { ...LINK, thresholds: [{ when: { op: 'gt', value: 1 }, status: 'good' }] },
       { ...LINK, link: { ...LINK.link, target: '_self' } },
