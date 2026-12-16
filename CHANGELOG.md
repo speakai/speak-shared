@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Dashboard spec: a `link` table column (`{ header, link: { url, label } }`) for records tables. The URL is an https template with `{field:<id>}` placeholders and a fixed host, checked by the new `parseLinkTemplate`. Link columns cannot be sorted, grouped or used as card columns, and `collectWidgetRefs` reports each placeholder as a `use: "link"` field reference.
+
 ## v2.1.89 (2026-12-08)
 
 - Maintenance release

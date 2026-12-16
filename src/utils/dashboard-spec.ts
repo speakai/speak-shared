@@ -170,3 +170,52 @@ export function resolveDashboardIcon(name: string | null | undefined): Dashboard
   if (DASHBOARD_ICON_NAME_SET.has(name)) return name as DashboardIconName;
   return Object.hasOwn(DASHBOARD_ICON_ALIASES, name) ? DASHBOARD_ICON_ALIASES[name] : null;
 }
+
+/* ── Link column URL template ────────────────────────────────────────────── */
+
+/** The only placeholder a link template accepts: `{field:<12 hex field id>}`. Global, so reset `lastIndex` or use `matchAll`/`replace`. */
+export const LINK_TEMPLATE_PLACEHOLDER_PATTERN = /\{field:([0-9a-f]{12})\}/g;
+
+/** A full host name: lowercase labels with at least one dot. No port, no user info, no placeholder. */
+const LINK_TEMPLATE_HOST_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+
+export type ParsedLinkTemplate =
+  | { ok: true; host: string; fieldIds: string[] }
+  | { ok: false; reason: string };
+
+/**
+ * Checks a link column's URL template and returns its host and the field ids
+ * its placeholders name, in order.
+ *
+ * The host is written out in full and is the per-column allowlist: the server
+ * fills the placeholders, then checks the finished URL still has this host.
+ * Placeholders may only sit in the path, query or fragment, after the first
+ * `/` that ends the host.
+ */
+export function parseLinkTemplate(template: string): ParsedLinkTemplate {
+  if (!template.startsWith('https://')) {
+    return { ok: false, reason: 'link url must start with "https://"' };
+  }
+  // Whitespace, control characters and backslashes are rewritten by URL parsers, which could move the host.
+  if (/[\s\\\u0000-\u001f\u007f]/.test(template)) {
+    return { ok: false, reason: 'link url must not contain spaces, control characters or backslashes' };
+  }
+  const rest = template.slice('https://'.length);
+  const hostEnd = rest.indexOf('/');
+  const host = hostEnd === -1 ? rest : rest.slice(0, hostEnd);
+  if (hostEnd === -1 || !LINK_TEMPLATE_HOST_PATTERN.test(host)) {
+    return {
+      ok: false,
+      reason: 'link url must name its host in full (lowercase letters, digits, dots, hyphens) followed by "/"; no placeholder, port or "@" in the host',
+    };
+  }
+
+  const fieldIds = [...template.matchAll(LINK_TEMPLATE_PLACEHOLDER_PATTERN)].map((m) => m[1]!);
+  if (/[{}]/.test(template.replace(LINK_TEMPLATE_PLACEHOLDER_PATTERN, ''))) {
+    return { ok: false, reason: 'link url placeholders must be {field:<12-character field id>}; no other "{" or "}" allowed' };
+  }
+  if (fieldIds.length === 0) {
+    return { ok: false, reason: 'link url must contain at least one {field:<field id>} placeholder' };
+  }
+  return { ok: true, host, fieldIds };
+}
