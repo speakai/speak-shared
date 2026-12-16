@@ -1968,3 +1968,17 @@ describe('dashboard icon names', () => {
     }
   });
 });
+
+describe('section group', () => {
+  const section = { id: 'missed', title: 'Callbacks', icon: 'phone-call', widgetIds: ['ms-1', 'ms-2'] };
+
+  it('accepts a section with or without a menu group', () => {
+    expect(sectionSchema.safeParse(section).success).toBe(true);
+    expect(sectionSchema.safeParse({ ...section, group: 'Performance' }).success).toBe(true);
+  });
+
+  it('rejects an empty group and still rejects unknown keys', () => {
+    expect(sectionSchema.safeParse({ ...section, group: '' }).success).toBe(false);
+    expect(sectionSchema.safeParse({ ...section, groupName: 'Performance' }).success).toBe(false);
+  });
+});

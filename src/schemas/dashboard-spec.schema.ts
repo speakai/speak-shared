@@ -635,6 +635,8 @@ export const sectionSchema = z.strictObject({
   title: z.string().min(1).max(24),
   icon: z.string().min(1).max(40).regex(/^[a-z][a-z0-9-]*$/, 'icon must be a kebab-case lucide name'),
   widgetIds: z.array(z.string().min(1).max(64)).max(24),
+  /** Menu heading the viewer nests this section under (e.g. "Performance"). Ungrouped sections stay top level. */
+  group: z.string().min(1).optional(),
 });
 
 /* ── Envelope ────────────────────────────────────────────────────────────── */
