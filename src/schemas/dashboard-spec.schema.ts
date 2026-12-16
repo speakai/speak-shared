@@ -18,11 +18,14 @@ import { z } from 'zod';
 import {
   DASHBOARD_GRID_COLS,
   MAX_FILTER_DEPTH,
+  LINK_TEMPLATE_MAX_LENGTH,
+  LINK_TEMPLATE_PLACEHOLDER_PATTERN,
   MAX_JSON_DEPTH,
   SECTION_OVERVIEW_ID,
   TABLE_CARD_LAYOUTS,
   TABLE_PAGE_SIZE_MAX,
   exceedsJsonDepth,
+  parseLinkTemplate,
   rectsOverlap,
   resolveSectionGroups,
 } from '../utils/dashboard-spec.js';
@@ -319,9 +322,27 @@ const bindingSchemaRaw = z.strictObject({
 /* ── Column (table) ──────────────────────────────────────────────────────── */
 
 /**
- * `{header} & ({field} | {metric}) & {thresholds?}`. Both branches are strict,
- * so a column carrying BOTH `field` and `metric` fails both — the intersection
- * semantics come for free.
+ * A link column's target: an https URL template whose `{field:<id>}`
+ * placeholders the server fills per record (see `parseLinkTemplate`). The
+ * template and the field ids never reach a viewer; only the finished URL does.
+ */
+const linkColumnTargetSchema = z.strictObject({
+  url: z
+    .string()
+    .min(1)
+    .max(LINK_TEMPLATE_MAX_LENGTH)
+    .superRefine((url, ctx) => {
+      const parsed = parseLinkTemplate(url);
+      if (!parsed.ok) ctx.addIssue({ code: 'custom', message: parsed.reason });
+    }),
+  label: z.string().min(1).max(40),
+});
+
+/**
+ * `{header} & ({field} | {metric} | {link}) & {thresholds?}`. Every branch is
+ * strict, so a column carrying two of `field`, `metric` and `link` fails all of
+ * them — the intersection semantics come for free. A link column has no
+ * thresholds: its cell is a URL, not a value to grade.
  */
 const columnSchemaRaw = z.union([
   z.strictObject({
@@ -334,6 +355,10 @@ const columnSchemaRaw = z.union([
     header: z.string().min(1).max(40),
     metric: metricSchemaRaw,
     thresholds: thresholdsSchema.optional(),
+  }),
+  z.strictObject({
+    header: z.string().min(1).max(40),
+    link: linkColumnTargetSchema,
   }),
 ]);
 
@@ -404,6 +429,17 @@ const tableConfigSchema = z
     if (c.sort && !headers.includes(c.sort.column)) {
       ctx.addIssue({ code: 'custom', path: ['sort', 'column'], message: `sort column "${c.sort.column}" is not one of the table's headers` });
     }
+    // A link cell is built per record from other fields, so there is nothing to
+    // group, sort or put on a card. It lives only in a records table's rows.
+    const linkHeaders = new Set(c.columns.filter((col) => 'link' in col).map((col) => col.header));
+    c.columns.forEach((col, i) => {
+      if ('link' in col && c.rowsAre !== 'records') {
+        ctx.addIssue({ code: 'custom', path: ['columns', i, 'link'], message: 'a link column requires rowsAre:"records"' });
+      }
+    });
+    if (c.sort && linkHeaders.has(c.sort.column)) {
+      ctx.addIssue({ code: 'custom', path: ['sort', 'column'], message: `sort column "${c.sort.column}" is a link column; link columns cannot be sorted` });
+    }
     if (c.rowsAre === 'groups' && !c.groupBy) {
       ctx.addIssue({ code: 'custom', path: ['groupBy'], message: 'rowsAre:"groups" requires a groupBy' });
     }
@@ -424,12 +460,11 @@ const tableConfigSchema = z
       c.card.detailColumns?.forEach((h, i) => refs.push([`detailColumns.${i}`, h]));
       if (c.card.rowBy) refs.push(['rowBy', c.card.rowBy]);
       for (const [key, header] of refs) {
+        const path = ['card', ...key.split('.').map((k) => (/^\d+$/.test(k) ? Number(k) : k))];
         if (!headers.includes(header)) {
-          ctx.addIssue({
-            code: 'custom',
-            path: ['card', ...key.split('.').map((k) => (/^\d+$/.test(k) ? Number(k) : k))],
-            message: `card column "${header}" is not one of the table's headers`,
-          });
+          ctx.addIssue({ code: 'custom', path, message: `card column "${header}" is not one of the table's headers` });
+        } else if (linkHeaders.has(header)) {
+          ctx.addIssue({ code: 'custom', path, message: `card column "${header}" is a link column; link columns cannot be card columns` });
         }
       }
       const isRows = c.card.layout === 'rows';
@@ -700,6 +735,10 @@ export type Path = (string | number)[];
  *                 `timeGroup` where the reserved `createdAt` name is valid.
  * - `mention`   — merely named (filter predicate, distribution).
  *                 Only existence is checked; any field type is fine.
+ * - `link`      — a `{field:<id>}` placeholder in a link column's URL template.
+ *                 Named by id only, so `fieldName` holds the id and `path`
+ *                 points at the whole template, not a name to rewrite.
+ *                 Existence-only, resolved through `fieldsById`.
  *
  * `ref` is the optional immutable companion to the name, carried through so the
  * envelope can check the reserved arm against the use.
@@ -709,7 +748,8 @@ export type FieldRef =
   | { use: 'group'; fieldName: string; ref?: FieldReference; path: Path }
   | { use: 'timeGroup'; fieldName: string; ref?: FieldReference; path: Path }
   | { use: 'column'; fieldName: string; ref?: FieldReference; path: Path }
-  | { use: 'mention'; fieldName: string; ref?: FieldReference; path: Path };
+  | { use: 'mention'; fieldName: string; ref?: FieldReference; path: Path }
+  | { use: 'link'; fieldName: string; ref: { fieldId: string }; path: Path };
 
 /** A site's `ref` key sits beside the name key the walker recorded a path to. */
 export function refPath(site: FieldRef): Path {
@@ -825,6 +865,11 @@ export function collectWidgetRefs(widget: Widget): WidgetRefs {
       widget.config.columns.forEach((col, i) => {
         if ('metric' in col) {
           addMetric(acc, col.metric, [...c, 'columns', i, 'metric']);
+        } else if ('link' in col) {
+          // Each placeholder names a field by id. Unchecked, a typo'd id renders an empty cell on every row.
+          for (const [, fieldId] of col.link.url.matchAll(LINK_TEMPLATE_PLACEHOLDER_PATTERN)) {
+            acc.fields.push({ use: 'link', fieldName: fieldId!, ref: { fieldId: fieldId! }, path: [...c, 'columns', i, 'link', 'url'] });
+          }
         } else {
           // A raw-field column names a field. Easy to miss; unchecked = silent 0.
           acc.fields.push({ use: 'column', fieldName: col.field, ref: col.ref, path: [...c, 'columns', i, 'field'] });
@@ -1048,7 +1093,8 @@ export function buildDashboardSpecSchema(fieldTypes?: FieldTypeMap, fieldsById?:
         }
 
         if (!type) {
-          ctx.addIssue({ code: 'custom', path, message: `unknown field "${ref.fieldName}"` });
+          const what = ref.use === 'link' ? 'field id' : 'field';
+          ctx.addIssue({ code: 'custom', path, message: `unknown ${what} "${ref.fieldName}"` });
           continue;
         }
 

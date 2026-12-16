@@ -17,6 +17,7 @@ import {
   exceedsJsonDepth,
   isHexColor,
   isSafeFontFamily,
+  parseLinkTemplate,
   rectsOverlap,
   resolveDashboardIcon,
   resolveSectionGroups,
@@ -26,6 +27,7 @@ import {
   dateRangePresetSchema,
   bindingSchema,
   buildDashboardSpecSchema,
+  collectWidgetRefs,
   columnSchema,
   dashboardSpecSchema,
   exprSchema,
@@ -37,7 +39,7 @@ import {
   widgetSchema,
   widgetTypeSchema,
 } from '../src/schemas/dashboard-spec.schema.js';
-import type { DashboardSpec, FieldMapById, FieldTypeMap } from '../src/schemas/dashboard-spec.schema.js';
+import type { DashboardSpec, FieldMapById, FieldTypeMap, Widget } from '../src/schemas/dashboard-spec.schema.js';
 import * as schemaModule from '../src/schemas/dashboard-spec.schema.js';
 
 /* ── Fixtures ────────────────────────────────────────────────────────────── */
@@ -964,6 +966,141 @@ describe('table config', () => {
       columns: [{ header: 'Status', field: 'Status', metric: MEDIA_COUNT }],
     }));
     expect(result.success).toBe(false);
+  });
+});
+
+describe('link columns', () => {
+  const LOCATION_ID = '537a142b4410';
+  const CONTACT_ID = 'e71fb2ce9ac7';
+  const TEMPLATE = `https://app.example.com/v2/location/{field:${LOCATION_ID}}/contacts/detail/{field:${CONTACT_ID}}?center=conversations`;
+  const LINK = { header: 'Open', link: { url: TEMPLATE, label: 'Open record' } };
+  const table = (config: Record<string, unknown>) =>
+    specWith([{ id: 'tbl', type: 'table', title: 'T', layout: LAYOUT, config }]);
+  const records = (columns: unknown[], extra: Record<string, unknown> = {}) =>
+    table({ rowsAre: 'records', columns, ...extra });
+  const issuePaths = (r: { success: boolean; error?: { issues: Array<{ path: PropertyKey[] }> } }) =>
+    r.error?.issues.map((i) => i.path.join('.')) ?? [];
+
+  it('accepts a link column on a records table and keeps the template as written', () => {
+    const r = dashboardSpecSchema.safeParse(records([{ header: 'Status', field: 'Status' }, LINK], { sort: { column: 'Status', dir: 'desc' } }));
+    expect(r.success).toBe(true);
+    const cols = (r.data!.widgets[0] as Extract<Widget, { type: 'table' }>).config.columns;
+    expect(cols[1]).toEqual(LINK);
+  });
+
+  it('parses the template into its host and placeholder field ids, in order', () => {
+    expect(parseLinkTemplate(TEMPLATE)).toEqual({ ok: true, host: 'app.example.com', fieldIds: [LOCATION_ID, CONTACT_ID] });
+  });
+
+  it.each([
+    ['http', `http://app.example.com/{field:${LOCATION_ID}}`, 'https://'],
+    ['javascript:', `javascript:alert(1)//{field:${LOCATION_ID}}`, 'https://'],
+    ['a protocol-relative url', `//app.example.com/{field:${LOCATION_ID}}`, 'https://'],
+    ['a placeholder in the host', `https://{field:${LOCATION_ID}}.example.com/x`, 'host in full'],
+    ['user info in the host', `https://app.example.com@evil.example/{field:${LOCATION_ID}}`, 'host in full'],
+    ['a port', `https://app.example.com:8443/{field:${LOCATION_ID}}`, 'host in full'],
+    ['a single-label host', `https://localhost/{field:${LOCATION_ID}}`, 'host in full'],
+    ['an uppercase host', `https://App.Example.com/{field:${LOCATION_ID}}`, 'host in full'],
+    ['no path after the host', `https://app.example.com?id={field:${LOCATION_ID}}`, 'host in full'],
+    ['a backslash', `https://app.example.com\\@evil.example/{field:${LOCATION_ID}}`, 'backslashes'],
+    ['a space', `https://app.example.com/ {field:${LOCATION_ID}}`, 'spaces'],
+    ['a field name placeholder', 'https://app.example.com/{field:Contact Id}', 'spaces'],
+    ['an uppercase field id', 'https://app.example.com/{field:537A142B4410}', 'placeholders must be'],
+    ['a short field id', 'https://app.example.com/{field:537a142b441}', 'placeholders must be'],
+    ['a bare brace placeholder', 'https://app.example.com/{contactId}', 'placeholders must be'],
+    ['a stray closing brace', `https://app.example.com/{field:${LOCATION_ID}}}`, 'placeholders must be'],
+    ['no placeholder', 'https://app.example.com/static', 'at least one'],
+    ['five placeholders', `https://app.example.com/${`{field:${LOCATION_ID}}/`.repeat(5)}`, 'at most 4'],
+  ])('rejects %s at the url path', (_label, url, message) => {
+    const r = dashboardSpecSchema.safeParse(records([{ ...LINK, link: { ...LINK.link, url } }]));
+    expect(r.success).toBe(false);
+    const issue = r.error!.issues.find((i) => i.path.join('.') === 'widgets.0.config.columns.0.link.url');
+    expect(issue?.message).toContain(message);
+  });
+
+  it('rejects a template over 500 characters', () => {
+    const url = `https://app.example.com/{field:${LOCATION_ID}}/${'a'.repeat(480)}`;
+    expect(url.length).toBeGreaterThan(500);
+    expect(columnSchema.safeParse({ ...LINK, link: { ...LINK.link, url } }).success).toBe(false);
+    expect(parseLinkTemplate(url).ok).toBe(false);
+  });
+
+  it('accepts four placeholders, a repeated id, and placeholders in the query and fragment', () => {
+    const url = `https://app.example.com/a/{field:${LOCATION_ID}}?b={field:${CONTACT_ID}}&c={field:${LOCATION_ID}}#{field:${CONTACT_ID}}`;
+    expect(parseLinkTemplate(url)).toEqual({ ok: true, host: 'app.example.com', fieldIds: [LOCATION_ID, CONTACT_ID, LOCATION_ID, CONTACT_ID] });
+    expect(columnSchema.safeParse({ ...LINK, link: { ...LINK.link, url } }).success).toBe(true);
+  });
+
+  it('requires a 1-40 character label and rejects thresholds, extra keys and a second target', () => {
+    const bad = [
+      { ...LINK, link: { ...LINK.link, label: '' } },
+      { ...LINK, link: { ...LINK.link, label: 'x'.repeat(41) } },
+      { ...LINK, link: { url: TEMPLATE } },
+      { ...LINK, thresholds: [{ when: { op: 'gt', value: 1 }, status: 'good' }] },
+      { ...LINK, link: { ...LINK.link, target: '_self' } },
+      { ...LINK, field: 'Status' },
+    ];
+    for (const col of bad) expect(columnSchema.safeParse(col).success, JSON.stringify(col)).toBe(false);
+  });
+
+  it('rejects a link column on a groups table, at the column', () => {
+    const r = dashboardSpecSchema.safeParse(table({
+      rowsAre: 'groups',
+      groupBy: { kind: 'folder' },
+      columns: [{ header: 'Calls', metric: MEDIA_COUNT }, LINK],
+    }));
+    expect(r.success).toBe(false);
+    expect(r.error!.issues).toContainEqual(expect.objectContaining({
+      message: 'a link column requires rowsAre:"records"',
+      path: ['widgets', 0, 'config', 'columns', 1, 'link'],
+    }));
+  });
+
+  it('rejects sorting by a link column', () => {
+    const r = dashboardSpecSchema.safeParse(records([{ header: 'Status', field: 'Status' }, LINK], { sort: { column: 'Open', dir: 'asc' } }));
+    expect(r.success).toBe(false);
+    expect(r.error!.issues).toContainEqual(expect.objectContaining({
+      path: ['widgets', 0, 'config', 'sort', 'column'],
+      message: expect.stringContaining('link columns cannot be sorted'),
+    }));
+  });
+
+  it.each([
+    ['titleColumn', { titleColumn: 'Open' }, 'card.titleColumn'],
+    ['imageColumn', { imageColumn: 'Open' }, 'card.imageColumn'],
+    ['a subtitle column', { subtitleColumns: ['Status', 'Open'] }, 'card.subtitleColumns.1'],
+    ['a detail column', { detailColumns: ['Open'] }, 'card.detailColumns.0'],
+    ['rowBy', { layout: 'rows', rowBy: 'Open' }, 'card.rowBy'],
+  ])('rejects a link column as %s', (_label, card, path) => {
+    const r = dashboardSpecSchema.safeParse(records([{ header: 'Status', field: 'Status' }, LINK], { display: 'cards', card }));
+    expect(r.success).toBe(false);
+    expect(issuePaths(r)).toContain(`widgets.0.config.${path}`);
+  });
+
+  it('allows a link column on a cards table when no card slot names it', () => {
+    const r = dashboardSpecSchema.safeParse(records([{ header: 'Status', field: 'Status' }, LINK], { display: 'cards', card: { titleColumn: 'Status' } }));
+    expect(r.success).toBe(true);
+  });
+
+  it('registers each placeholder as a link field reference at the url path', () => {
+    const widget = widgetSchema.parse({ id: 'tbl', type: 'table', title: 'T', layout: LAYOUT, config: { rowsAre: 'records', columns: [LINK] } }) as Widget;
+    expect(collectWidgetRefs(widget).fields).toEqual([
+      { use: 'link', fieldName: LOCATION_ID, ref: { fieldId: LOCATION_ID }, path: ['config', 'columns', 0, 'link', 'url'] },
+      { use: 'link', fieldName: CONTACT_ID, ref: { fieldId: CONTACT_ID }, path: ['config', 'columns', 0, 'link', 'url'] },
+    ]);
+  });
+
+  it('resolves placeholders through fieldsById and rejects an unknown field id', () => {
+    const byId: FieldMapById = { [LOCATION_ID]: { name: 'Location Id', type: 'text' }, [CONTACT_ID]: { name: 'Contact Id', type: 'text' } };
+    const known = buildDashboardSpecSchema(FIELD_TYPES, byId).safeParse(records([LINK]));
+    expect(known.success).toBe(true);
+
+    const unknown = buildDashboardSpecSchema(FIELD_TYPES, { [LOCATION_ID]: byId[LOCATION_ID]! }).safeParse(records([LINK]));
+    expect(unknown.success).toBe(false);
+    expect(unknown.error!.issues).toContainEqual(expect.objectContaining({
+      message: `unknown field id "${CONTACT_ID}"`,
+      path: ['widgets', 0, 'config', 'columns', 0, 'link', 'url'],
+    }));
   });
 });
 
