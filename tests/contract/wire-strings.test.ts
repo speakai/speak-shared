@@ -11,6 +11,7 @@ import {
   OfferFlowArm,
   PushNotificationAction,
   PushNotificationType,
+  SSOType,
   getPushNotificationConfig,
 } from "../../src/index.js";
 
@@ -37,6 +38,12 @@ describe("API error codes the apps match on", () => {
     [AuthErrorCode.INVALID_OFFER_LINK, "INVALID_OFFER_LINK"],
   ])("keeps auth error code %s", (actual, expected) => {
     expect(actual).toBe(expected);
+  });
+});
+
+describe("SSO types stored on users and sent by the apps", () => {
+  it("keeps every SSO type", () => {
+    expect(Object.values(SSOType)).toEqual(["google", "microsoft", "apple", "facebook", "claude"]);
   });
 });
 
