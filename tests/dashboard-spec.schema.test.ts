@@ -811,7 +811,7 @@ describe('no unguarded schema in the public surface', () => {
       'filterOpSchema', 'aggSchema', 'builtinMetricSchema', 'granularitySchema',
       'groupBySchema', 'thresholdStatusSchema', 'thresholdSchema', 'sourceSchema',
       'dateRangePresetSchema', 'dateRangeSchema', 'layoutSchema', 'widgetTypeSchema',
-      'sectionSchema', 'fieldReferenceSchema',
+      'sectionSchema', 'fieldReferenceSchema', 'numberFormatSchema',
     ];
     const accountedFor = [...filterContaining, ...filterFree].sort();
 
@@ -1980,5 +1980,18 @@ describe('section group', () => {
   it('rejects an empty group and still rejects unknown keys', () => {
     expect(sectionSchema.safeParse({ ...section, group: '' }).success).toBe(false);
     expect(sectionSchema.safeParse({ ...section, groupName: 'Performance' }).success).toBe(false);
+  });
+});
+
+describe('spec number format', () => {
+  it('accepts a spec with or without a decimals setting', () => {
+    expect(dashboardSpecSchema.safeParse(specWith()).success).toBe(true);
+    expect(dashboardSpecSchema.safeParse(specWith([], [], { format: { decimals: 1 } })).success).toBe(true);
+  });
+
+  it('rejects fractional, negative or too-large decimals and unknown keys', () => {
+    for (const format of [{ decimals: 1.5 }, { decimals: -1 }, { decimals: 4 }, { decimals: 1, locale: 'en' }, {}]) {
+      expect(dashboardSpecSchema.safeParse(specWith([], [], { format })).success).toBe(false);
+    }
   });
 });
