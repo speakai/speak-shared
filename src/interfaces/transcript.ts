@@ -159,3 +159,30 @@ export interface ITranscriptState {
 }
 
 export type ConfidenceBand = 'ok' | 'low' | 'very-low';
+
+// ── Transcript display helpers ────────────────────────────────────
+
+/** Consecutive segments of one speaker, shown as one paragraph. */
+export interface SegmentGroup<T> {
+  speakerId: string;
+  segments: T[];
+}
+
+export interface ParagraphOptions {
+  /** Segments per paragraph before it breaks. Defaults to PARAGRAPH_MAX_SEGMENTS. */
+  maxSegments?: number;
+  /** Gap that ends a paragraph, in seconds. Defaults to PARAGRAPH_PAUSE_SEC. */
+  pauseSec?: number;
+}
+
+/** A piece of a sentence: a timed word, or the plain text between words. */
+export interface TranscriptTextRun {
+  text: string;
+  word?: {
+    entityId: string | number;
+    startInSec: number;
+    endInSec: number;
+    confidence: number;
+    speakerId: string | number;
+  };
+}

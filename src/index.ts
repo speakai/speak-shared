@@ -9,6 +9,8 @@ export * from './voice/index.js';
 
 // Utils
 export * from './utils/transcript.js';
+export * from './utils/speaker.js';
+export * from './utils/text.js';
 export * from './utils/anchor.js';
 export * from './utils/label.js';
 export * from './utils/dashboard-spec.js';

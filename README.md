@@ -29,7 +29,8 @@ the `./schemas` entry uses.
   elevation, motion, the speaker palette and the media status design (label key, colour and
   Lucide icon name for every `MediaState`, plus `local` for on-device recordings),
   as plain data with no UI dependency (`src/design/`).
-- **Helpers**: transcript, dashboard-spec and colour contrast utilities (`src/utils/`).
+- **Helpers**: transcript time, paragraph and word helpers, speaker names and colours, clock and HTML
+  text, dashboard-spec and colour contrast utilities (`src/utils/`).
 - **Schemas**: zod schemas for the dashboard spec (`src/schemas/`).
 
 Full types are available via your IDE's autocomplete after installing.
