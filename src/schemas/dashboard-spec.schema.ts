@@ -311,6 +311,12 @@ export const dateRangePresetSchema = z.enum([
 ]);
 export const dateRangeSchema = z.strictObject({ preset: dateRangePresetSchema });
 
+/** How the viewer rounds numbers. Omit it to keep the default of 2 decimal places. */
+export const numberFormatSchema = z.strictObject({
+  /** Most decimal places a score, average or percentage shows. Trailing zeros are dropped below the default. */
+  decimals: z.number().int().min(0).max(3),
+});
+
 /** Per-widget override. Omit any key to inherit the dashboard's value. */
 const bindingSchemaRaw = z.strictObject({
   source: sourceSchema.optional(),
@@ -651,6 +657,7 @@ const dashboardSpecBaseSchema = z.strictObject({
   description: z.string().max(280).optional(),
   source: sourceSchema,
   dateRange: dateRangeSchema,
+  format: numberFormatSchema.optional(),
   sections: z.array(sectionSchema).max(12),
   widgets: z.array(widgetSchemaRaw).max(24),
   /** Optimistic-concurrency token. Server-owned; generators omit it. */
@@ -672,6 +679,7 @@ export type Threshold = z.infer<typeof thresholdSchema>;
 export type ThresholdStatus = z.infer<typeof thresholdStatusSchema>;
 export type Source = z.infer<typeof sourceSchema>;
 export type DateRange = z.infer<typeof dateRangeSchema>;
+export type NumberFormat = z.infer<typeof numberFormatSchema>;
 export type DateRangePreset = z.infer<typeof dateRangePresetSchema>;
 export type Binding = z.infer<typeof bindingSchemaRaw>;
 export type Column = z.infer<typeof columnSchemaRaw>;
