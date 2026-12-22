@@ -16,7 +16,6 @@ export interface ICalendarEvent {
   attendees: ICalendarAttendee[];
   isActive?: boolean;
   calendarId?: string;
-  /** The calendar's owner declined the invitation. */
   selfDeclined?: boolean;
 }
 
@@ -35,7 +34,6 @@ export interface ICalendarSync {
   email: string;
   isActive: boolean;
   isDeleted: boolean;
-  /** Which meetings the assistant joins by itself, for each platform it can join. */
   autoJoin?: Record<
     `${MeetingPlatform.ZOOM | MeetingPlatform.GOOGLE_MEET | MeetingPlatform.MICROSOFT_TEAMS | MeetingPlatform.WEBEX}`,
     `${AutoJoinStatus}`
