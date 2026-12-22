@@ -1,19 +1,17 @@
 import { describe, it, expect } from "vitest";
 import {
   confidenceBand,
-  formatTranscriptTime,
   groupSegmentsByParagraph,
   groupSegmentsIntoParagraphs,
   LOW_CONFIDENCE,
-  parseTranscriptTime,
   segmentEndSec,
   segmentStartSec,
-  toSeconds,
   transcriptTextRuns,
   VERY_LOW_CONFIDENCE,
 } from "../src/utils/transcript.js";
 import { speakerDisplayName, speakerHue } from "../src/utils/speaker.js";
-import { escapeHtml, formatClock } from "../src/utils/text.js";
+import { escapeHtml } from "../src/utils/text.js";
+import { formatClock, formatTranscriptTime, parseTranscriptTime, toSeconds } from "../src/utils/time.js";
 import type { ITranscriptInstance, ITranscriptSegment } from "../src/interfaces/transcript.js";
 
 // Synthetic fixtures only
@@ -140,6 +138,8 @@ describe("toSeconds", () => {
     ["0:01:02.5", 62.5],
     ["01:02", 62],
     ["62.5", 62.5],
+    ["1:02.3456", 62.3456],
+    ["1:2:3:4", 0],
     [62.5, 62.5],
     ["", 0],
     ["soon", 0],
