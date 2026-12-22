@@ -10,9 +10,11 @@ export interface IFolder {
   assignTo: string[];
   defaultAssignTo: string;
   isDeleted: boolean;
+  isSample?: boolean;
   source?: {
     type: string;
     subCategory: string;
+    goal?: string;
   };
   createdAt: Date;
   updatedAt: Date;
@@ -54,6 +56,13 @@ export interface IFolderListItem {
   _id: string;
   folderId: string;
   name: string;
+  description?: string;
   showOrder: number;
+  assignTo?: string[];
+  sourceType?: string;
+  userId?: string;
+  /** The person who created the folder. */
+  user?: { _id: string; firstName: string; lastName: string; picture: string };
   createdAt: string;
+  updatedAt?: string;
 }

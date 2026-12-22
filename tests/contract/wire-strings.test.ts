@@ -5,13 +5,20 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  AiMemoryMode,
+  AiSuggestionsMode,
   AuthErrorCode,
+  BillingRefusalReason,
   ImageSelectionType,
+  MeetingChatMessageType,
   OfferErrorCode,
   OfferFlowArm,
+  PaymentSource,
   PushNotificationAction,
   PushNotificationType,
   SSOType,
+  SentimentType,
+  SubscriptionTrialStatus,
   ClaudeSignInErrorCode,
   getPushNotificationConfig,
 } from "../../src/index.js";
@@ -88,5 +95,19 @@ describe("push notification ids installed apps register", () => {
       requiredDataKeys: ["eventId", "uid", "title", "platform", "meetingURL", "startTime"],
       tapTarget: "meeting",
     });
+  });
+});
+
+describe("values the API stores or returns and the apps match on", () => {
+  it.each([
+    ["SentimentType", SentimentType, ["positive", "neutral", "negative"]],
+    ["BillingRefusalReason", BillingRefusalReason, ["OUT_OF_CREDITS", "TRIAL_ENDED", "PAYMENT_METHOD_REQUIRED", "PLAN_FEATURE", "PENDING_PAYMENT"]],
+    ["PaymentSource", PaymentSource, ["stripe", "paddle", "revenuecat", "invoice"]],
+    ["SubscriptionTrialStatus", SubscriptionTrialStatus, ["trialing", "converted", "failed", "cancelled"]],
+    ["MeetingChatMessageType", MeetingChatMessageType, ["welcome", "summary", "notify", "embedMediaPlayer", "leave", "consent", "participant"]],
+    ["AiMemoryMode", AiMemoryMode, ["off", "learn", "on"]],
+    ["AiSuggestionsMode", AiSuggestionsMode, ["off", "hidden", "on"]],
+  ])("keeps every %s value", (_name, values, expected) => {
+    expect(Object.values(values)).toEqual(expected);
   });
 });

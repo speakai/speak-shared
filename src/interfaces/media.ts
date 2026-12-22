@@ -1,4 +1,4 @@
-import { MediaType, MediaState, ThumbnailOrigin } from '../enums/index.js';
+import { FieldType, MediaType, MediaState, ThumbnailOrigin } from '../enums/index.js';
 import { ITranscriptInstance } from './transcript.js';
 
 /** Insight item — used for all insight categories (keywords, people, brands, etc.) */
@@ -39,6 +39,19 @@ export interface ISentenceSentiment {
     startInSec: number;
     endInSec: number;
   }[];
+}
+
+/** Conversation signals worked out from the transcript, speakers and sentiment of a processed call. */
+export interface IConversationMetrics {
+  /** The speaker taken to be the agent, or null when that is unclear. */
+  agentSpeakerId: string | number | null;
+  /** Questions the agent asked. */
+  questionCount: number;
+  /** Speaker changes between one sentence and the next. */
+  turnSwitches: number;
+  /** Mean compound sentiment over the last part of the call, -1 to 1. */
+  sentimentEnd: number;
+  version: number;
 }
 
 /** Revision of the transcript a payload was read at; it increases on every transcript write and is 0 for media saved before revisions existed */
@@ -109,6 +122,9 @@ export interface IMedia {
 export interface IMediaFieldValue {
   id: string;
   value: string;
+  /** The field's name and type, sent with a single media but not in a list. */
+  name?: string;
+  type?: FieldType;
 }
 
 export interface IMediaUploadRequest {
@@ -197,6 +213,13 @@ export interface IMediaListItem {
   processingProgress: string;
   isFavorite: boolean;
   remark: string;
+  status?: string;
+  manageBy?: string;
+  privacyMode?: string;
+  fields?: IMediaFieldValue[];
+  sentiment?: Pick<ISentiment, 'document'>[];
+  count?: IMedia['count'];
+  thumbnailUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

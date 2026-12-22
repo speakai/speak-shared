@@ -90,6 +90,16 @@ export enum MeetingAssistantEventSource {
   DESKTOP = 'desktop',
 }
 
+export enum MeetingChatMessageType {
+  WELCOME = 'welcome',
+  SUMMARY = 'summary',
+  NOTIFY = 'notify',
+  EMBED_MEDIA_PLAYER = 'embedMediaPlayer',
+  LEAVE = 'leave',
+  CONSENT = 'consent',
+  PARTICIPANT = 'participant',
+}
+
 export enum MeetingRecorder {
   DESKTOP_FIRST = 'desktopFirst',
   DESKTOP_ONLY = 'desktopOnly',

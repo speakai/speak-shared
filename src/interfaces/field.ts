@@ -4,6 +4,8 @@ export interface IField {
   _id: string;
   fieldId?: string;
   id: string;
+  /** The readable key a prompt addresses the field by; older fields may have none. */
+  slug?: string;
   name: string;
   description: string;
   type: FieldType;

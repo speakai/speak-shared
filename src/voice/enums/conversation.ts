@@ -47,11 +47,7 @@ export enum ConversationEventType {
   AVATAR_DEGRADED_CAPACITY = "avatar_degraded_capacity",
 }
 
-export enum SentimentType {
-  POSITIVE = "positive",
-  NEUTRAL  = "neutral",
-  NEGATIVE = "negative",
-}
+export { SentimentType } from "../../enums/media.js";
 
 export enum VoiceCallSource {
   WIDGET = "widget",

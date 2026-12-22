@@ -66,6 +66,14 @@ export enum MediaProcessType {
   TRANSLATION = 'translation',
 }
 
+export enum SentimentType {
+  POSITIVE = 'positive',
+  NEUTRAL = 'neutral',
+  NEGATIVE = 'negative',
+}
+
+export type SentimentTone = `${SentimentType}`;
+
 export enum ThumbnailStatus {
   PENDING = 'pending',
   CREATED = 'created',
