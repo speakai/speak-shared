@@ -109,7 +109,6 @@ export interface IMedia {
 export interface IMediaFieldValue {
   id: string;
   value: string;
-  /** The field's name and type, sent with a single media but not in a list. */
   name?: string;
   type?: FieldType;
 }
