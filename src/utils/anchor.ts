@@ -1,6 +1,6 @@
 import type { ITranscriptSegment, ITranscriptInstance } from '../interfaces/transcript.js';
 import type { IAnchor, IFlatWord, IWordRange } from '../interfaces/label.js';
-import { parseTranscriptTime } from './transcript.js';
+import { parseTranscriptTime } from './time.js';
 
 const ANCHOR_CONTEXT_CHARS = 32;
 const EDGE_PUNCTUATION = /^\p{P}+|\p{P}+$/gu;

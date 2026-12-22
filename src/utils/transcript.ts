@@ -1,7 +1,26 @@
-import type { ITranscriptSegment, IWordEntity, IParagraph, ISpeaker, ConfidenceBand } from '../interfaces/transcript.js';
+import type {
+  ConfidenceBand,
+  IParagraph,
+  ISpeaker,
+  ITranscriptInstance,
+  ITranscriptSegment,
+  IWordEntity,
+  ParagraphOptions,
+  SegmentGroup,
+  TranscriptTextRun,
+} from '../interfaces/transcript.js';
+import { toSeconds } from './time.js';
 
 export const LOW_CONFIDENCE = 0.75;
 export const VERY_LOW_CONFIDENCE = 0.55;
+
+export const PARAGRAPH_PAUSE_SEC = 2;
+export const PARAGRAPH_MAX_SEGMENTS = 6;
+
+interface SegmentLike {
+  speakerId?: ITranscriptSegment['speakerId'] | null;
+  instances?: Partial<ITranscriptInstance>[];
+}
 
 /**
  * Group flat transcript segments into paragraphs by speaker.
@@ -78,50 +97,6 @@ export function groupSegmentsByParagraph(
   return paragraphs;
 }
 
-/**
- * Format seconds into transcript display time (H:MM:SS or HH:MM:SS).
- *
- * @param seconds - Time in seconds
- * @returns Formatted time string
- */
-export function formatTranscriptTime(seconds: number | string): string {
-  const totalSeconds = typeof seconds === 'string' ? parseFloat(seconds) : seconds;
-  if (!Number.isFinite(totalSeconds) || totalSeconds < 0) return '0:00:00';
-
-  const hours = Math.floor(totalSeconds / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const secs = Math.floor(totalSeconds % 60);
-
-  return `${hours}:${String(minutes).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-/**
- * Parse a transcript time string (H:MM:SS or HH:MM:SS) into seconds.
- *
- * @param timeStr - Time string like "1:23:45" or "01:23:45"
- * @returns Time in seconds
- */
-export function parseTranscriptTime(timeStr: string): number {
-  if (!timeStr) return 0;
-
-  // Handle numeric input
-  if (!timeStr.includes(':')) {
-    const numeric = parseFloat(timeStr);
-    return Number.isFinite(numeric) ? numeric : 0;
-  }
-
-  // H:MM:SS or MM:SS; any other shape, an empty part or a non-number part is malformed
-  const parts = timeStr.split(':').map((part) => (part.trim() === '' ? NaN : Number(part)));
-  if (!parts.every(Number.isFinite)) return 0;
-  if (parts.length === 3) {
-    return parts[0] * 3600 + parts[1] * 60 + parts[2];
-  }
-  if (parts.length === 2) {
-    return parts[0] * 60 + parts[1];
-  }
-  return 0;
-}
-
 export function confidenceBand(confidence: unknown): ConfidenceBand {
   if (typeof confidence !== 'number' || !Number.isFinite(confidence)) return 'ok';
   if (confidence <= 0 || confidence > 1) return 'ok';
@@ -135,4 +110,99 @@ export function parseLiveInterimText(payload: unknown): string | null {
   if (!payload || typeof payload !== 'object') return null;
   const { text } = payload as { text?: unknown };
   return typeof text === 'string' ? text.trim() : null;
+}
+
+export function segmentStartSec(segment: SegmentLike | undefined): number {
+  const inst = segment?.instances?.[0];
+  return inst?.startInSec ?? toSeconds(inst?.start);
+}
+
+export function segmentEndSec(segment: SegmentLike | undefined): number {
+  const inst = segment?.instances?.[0];
+  return inst?.endInSec ?? toSeconds(inst?.end);
+}
+
+/** A new paragraph starts on a speaker change, a pause or the segment limit; both limits can be overridden in `options`. */
+export function groupSegmentsIntoParagraphs<T extends SegmentLike>(
+  segments: T[],
+  options: ParagraphOptions = {},
+): SegmentGroup<T>[] {
+  const maxSegments = options.maxSegments ?? PARAGRAPH_MAX_SEGMENTS;
+  const pauseSec = options.pauseSec ?? PARAGRAPH_PAUSE_SEC;
+  const groups: SegmentGroup<T>[] = [];
+  let current: SegmentGroup<T> | null = null;
+  let previousEnd: number | null = null;
+
+  for (const seg of segments ?? []) {
+    const speakerId = String(seg.speakerId ?? '');
+    const start = segmentStartSec(seg);
+    const end = segmentEndSec(seg);
+
+    const gap =
+      previousEnd != null && Number.isFinite(start) && Number.isFinite(previousEnd)
+        ? start - previousEnd
+        : 0;
+
+    const speakerChanged = !current || current.speakerId !== speakerId;
+    const paused = gap >= pauseSec;
+    const tooLong = !!current && current.segments.length >= maxSegments;
+
+    if (speakerChanged || paused || tooLong) {
+      current = { speakerId, segments: [] };
+      groups.push(current);
+    }
+    current!.segments.push(seg);
+    if (Number.isFinite(end)) previousEnd = end;
+  }
+
+  return groups;
+}
+
+/** Prefers a whole-word match: a one-letter word found inside a longer one would shift the timing of every word after it. */
+function findWordAt(text: string, word: string, cursor: number): number {
+  const fold = (v: string) => v.replace(/[\u2018\u2019\u02BC]/g, "'").replace(/[\u201C\u201D]/g, '"');
+  const haystack = fold(text);
+  const needle = fold(word);
+  const isBoundary = (index: number) => {
+    const before = index === 0 ? ' ' : haystack[index - 1];
+    const after = index + needle.length >= haystack.length ? ' ' : haystack[index + needle.length];
+    return !/[\p{L}\p{N}]/u.test(before) && !/[\p{L}\p{N}]/u.test(after);
+  };
+
+  let from = cursor;
+  while (from <= haystack.length) {
+    const idx = haystack.indexOf(needle, from);
+    if (idx === -1) break;
+    if (isBoundary(idx)) return idx;
+    from = idx + 1;
+  }
+  return haystack.indexOf(needle, cursor);
+}
+
+export function transcriptTextRuns(text: string, entities: readonly IWordEntity[], speakerId: string): TranscriptTextRun[] {
+  const runs: TranscriptTextRun[] = [];
+  let cursor = 0;
+
+  for (const entity of entities) {
+    const wordText = entity.text?.trim();
+    if (!wordText) continue;
+    // A word missing from the sentence text is never shown, or a save would write it into the transcript
+    const idx = findWordAt(text, wordText, cursor);
+    if (idx === -1) continue;
+    if (idx > cursor) runs.push({ text: text.slice(cursor, idx) });
+    runs.push({
+      text: wordText,
+      word: {
+        entityId: entity.id ?? '',
+        startInSec: entity.instances?.startInSec ?? 0,
+        endInSec: entity.instances?.endInSec ?? 0,
+        confidence: entity.confidence ?? 1,
+        speakerId: entity.speakerId ?? speakerId,
+      },
+    });
+    cursor = idx + wordText.length;
+  }
+
+  if (cursor < text.length) runs.push({ text: text.slice(cursor) });
+  return runs;
 }

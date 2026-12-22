@@ -1,12 +1,17 @@
 import { describe, it, expect } from "vitest";
 import {
   confidenceBand,
-  formatTranscriptTime,
   groupSegmentsByParagraph,
+  groupSegmentsIntoParagraphs,
   LOW_CONFIDENCE,
-  parseTranscriptTime,
+  segmentEndSec,
+  segmentStartSec,
+  transcriptTextRuns,
   VERY_LOW_CONFIDENCE,
 } from "../src/utils/transcript.js";
+import { speakerDisplayName, speakerHue } from "../src/utils/speaker.js";
+import { escapeHtml } from "../src/utils/text.js";
+import { formatClock, formatTimecode, formatTranscriptTime, parseTranscriptTime, toSeconds } from "../src/utils/time.js";
 import type { ITranscriptInstance, ITranscriptSegment } from "../src/interfaces/transcript.js";
 
 // Synthetic fixtures only
@@ -125,5 +130,129 @@ describe("confidenceBand", () => {
     expect(confidenceBand(VERY_LOW_CONFIDENCE)).toBe("low");
     expect(confidenceBand(0.54)).toBe("very-low");
     for (const value of [undefined, null, NaN, 0, -0.2, 1.5, "0.3"]) expect(confidenceBand(value)).toBe("ok");
+  });
+});
+
+describe("toSeconds", () => {
+  it.each([
+    ["0:01:02.5", 62.5],
+    ["01:02", 62],
+    ["62.5", 62.5],
+    ["1:02.3456", 62.3456],
+    ["1:2:3:4", 0],
+    [62.5, 62.5],
+    ["", 0],
+    ["soon", 0],
+    [Number.NaN, 0],
+    [null, 0],
+    [undefined, 0],
+  ])("reads %o as %s", (value, expected) => {
+    expect(toSeconds(value)).toBe(expected);
+  });
+});
+
+describe("groupSegmentsIntoParagraphs", () => {
+  const at = (speakerId: string, startInSec: number, endInSec: number) => ({ speakerId, instances: [{ startInSec, endInSec }] });
+  const sizes = (groups: { segments: unknown[] }[]) => groups.map((group) => group.segments.length);
+
+  it("breaks on a speaker change, a two second pause and the seventh segment", () => {
+    const longTurn = Array.from({ length: 8 }, (_, index) => at("B", 20 + index, 21 + index));
+    const segments = [at("A", 0, 2), at("A", 2, 4), at("A", 6, 8), ...longTurn, { speakerId: "A" }];
+    const groups = groupSegmentsIntoParagraphs(segments);
+    expect(sizes(groups)).toEqual([2, 1, 6, 2, 1]);
+    expect(groups.map((group) => group.speakerId)).toEqual(["A", "A", "B", "B", "A"]);
+  });
+
+  it("takes its own limits", () => {
+    const segments = [at("A", 0, 1), at("A", 4, 5), at("A", 5, 6)];
+    expect(sizes(groupSegmentsIntoParagraphs(segments, { pauseSec: Infinity }))).toEqual([3]);
+    expect(sizes(groupSegmentsIntoParagraphs(segments, { pauseSec: Infinity, maxSegments: 2 }))).toEqual([2, 1]);
+  });
+
+  it("reads a segment's times from the seconds first and the timecode otherwise", () => {
+    expect(segmentStartSec({ instances: [{ start: "0:00:09", startInSec: 3 }] })).toBe(3);
+    expect(segmentEndSec({ instances: [{ end: "0:00:09" }] })).toBe(9);
+    expect(segmentStartSec(undefined)).toBe(0);
+  });
+});
+
+describe("transcriptTextRuns", () => {
+  it("prefers whole-word hits, folds curly quotes, keeps the gaps as plain runs and drops words missing from the text", () => {
+    const entities = [
+      { id: "1", text: "I", instances: { startInSec: 0, endInSec: 0.2 }, confidence: 0.9 },
+      { id: "2", text: "don't", instances: { startInSec: 0.2, endInSec: 0.6 } },
+      { id: "3", text: "ghost", instances: { startInSec: 0.6, endInSec: 0.8 } },
+      { id: "4", text: "know", speakerId: "s2", instances: { startInSec: 0.8, endInSec: 1 } },
+    ];
+    expect(transcriptTextRuns("In fact I don\u2019t know.", entities, "s1")).toEqual([
+      { text: "In fact " },
+      { text: "I", word: { entityId: "1", startInSec: 0, endInSec: 0.2, confidence: 0.9, speakerId: "s1" } },
+      { text: " " },
+      { text: "don't", word: { entityId: "2", startInSec: 0.2, endInSec: 0.6, confidence: 1, speakerId: "s1" } },
+      { text: " " },
+      { text: "know", word: { entityId: "4", startInSec: 0.8, endInSec: 1, confidence: 1, speakerId: "s2" } },
+      { text: "." },
+    ]);
+  });
+});
+
+describe("speakerDisplayName", () => {
+  it.each([
+    ["1", " Maya ", "Maya"],
+    ["3", undefined, "Speaker 3"],
+    [0, undefined, "Speaker 0"],
+    ["2", "   ", "Speaker 2"],
+    ["2", "7", "Speaker 7"],
+    ["host", null, "host"],
+    ["", undefined, "Speaker"],
+    [null, undefined, "Speaker"],
+  ])("shows id %o with name %o as %s", (id, name, expected) => {
+    expect(speakerDisplayName(id, name)).toBe(expected);
+  });
+});
+
+describe("speakerHue", () => {
+  it("is stable per id, spreads neighbours apart and stays on the wheel", () => {
+    expect([0, 1, 2, 3].map(speakerHue)).toEqual([0, 138, 275, 53]);
+    expect(speakerHue(" 1 ")).toBe(speakerHue(1));
+    expect(speakerHue(null)).toBe(0);
+    expect(speakerHue("alice")).toBe(speakerHue("alice"));
+    expect(speakerHue("alice")).toBeLessThan(360);
+  });
+});
+
+describe("escapeHtml", () => {
+  it("escapes everything that can leave an element or a quoted attribute", () => {
+    expect(escapeHtml(`<a title="x" id='y'>&amp;</a>`)).toBe("&lt;a title=&quot;x&quot; id=&#39;y&#39;&gt;&amp;amp;&lt;/a&gt;");
+  });
+});
+
+describe("formatClock", () => {
+  it.each([
+    [65.9, "01:05"],
+    [3725, "1:02:05"],
+    [-3, "00:00"],
+    [Number.NaN, "00:00"],
+  ])("formats %s seconds as %s", (seconds, expected) => {
+    expect(formatClock(seconds)).toBe(expected);
+  });
+
+  it("can leave the minutes unpadded below an hour", () => {
+    expect(formatClock(65, { padMinutes: false })).toBe("1:05");
+    expect(formatClock(3725, { padMinutes: false })).toBe("1:02:05");
+  });
+});
+
+describe("formatTimecode", () => {
+  it.each([
+    [0, "00:00:00.000"],
+    [65.25, "00:01:05.250"],
+    [1.9999, "00:00:02.000"],
+    [36_061.5, "10:01:01.500"],
+    [-1, "00:00:00.000"],
+    [Number.NaN, "00:00:00.000"],
+    [null, "00:00:00.000"],
+  ])("formats %s seconds as %s", (seconds, expected) => {
+    expect(formatTimecode(seconds)).toBe(expected);
   });
 });

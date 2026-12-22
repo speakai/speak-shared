@@ -1,4 +1,4 @@
-import { MediaType, MediaState, ThumbnailOrigin } from '../enums/index.js';
+import { FieldType, MediaType, MediaState, ThumbnailOrigin } from '../enums/index.js';
 import { ITranscriptInstance } from './transcript.js';
 
 /** Insight item — used for all insight categories (keywords, people, brands, etc.) */
@@ -109,6 +109,8 @@ export interface IMedia {
 export interface IMediaFieldValue {
   id: string;
   value: string;
+  name?: string;
+  type?: FieldType;
 }
 
 export interface IMediaUploadRequest {
@@ -132,6 +134,8 @@ export interface IMediaStatus {
     end: string;
     inSecond: number;
   };
+  folderId?: string;
+  thumbnail?: ThumbnailView;
   createdAt: Date;
 }
 

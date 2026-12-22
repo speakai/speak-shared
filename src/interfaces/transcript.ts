@@ -159,3 +159,25 @@ export interface ITranscriptState {
 }
 
 export type ConfidenceBand = 'ok' | 'low' | 'very-low';
+
+export interface SegmentGroup<T> {
+  speakerId: string;
+  segments: T[];
+}
+
+export interface ParagraphOptions {
+  maxSegments?: number;
+  pauseSec?: number;
+}
+
+/** A timed word, or the plain text between words. */
+export interface TranscriptTextRun {
+  text: string;
+  word?: {
+    entityId: string | number;
+    startInSec: number;
+    endInSec: number;
+    confidence: number;
+    speakerId: string | number;
+  };
+}

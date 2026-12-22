@@ -91,6 +91,7 @@ export interface IAutomationNotifyConfig {
   channel: 'in_app' | 'email' | 'slack';
   target?: string;
   message: string;
+  emailContent?: 'transcript' | 'ai_response';
 }
 
 /**

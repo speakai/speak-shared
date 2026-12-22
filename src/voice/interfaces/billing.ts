@@ -74,6 +74,7 @@ export interface CostBreakdown {
   telephonyCost?: number;
   platformCost: number;
   totalCost: number;
+  creditsCharged?: number;
 }
 
 /**
