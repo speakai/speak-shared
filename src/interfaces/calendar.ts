@@ -1,4 +1,4 @@
-import { CalendarType, MeetingPlatform, MeetingAttendeeType, MeetingRecorder } from '../enums/index.js';
+import { AutoJoinStatus, CalendarType, MeetingPlatform, MeetingAttendeeType, MeetingRecorder } from '../enums/index.js';
 
 export interface ICalendarEvent {
   _id: string;
@@ -15,6 +15,8 @@ export interface ICalendarEvent {
   meetingStatus: string;
   attendees: ICalendarAttendee[];
   isActive?: boolean;
+  calendarId?: string;
+  selfDeclined?: boolean;
 }
 
 export interface ICalendarAttendee {
@@ -25,12 +27,17 @@ export interface ICalendarAttendee {
 }
 
 export interface ICalendarSync {
+  _id?: string;
   calendarId: string;
   calendarName: string;
   calendarType: CalendarType;
   email: string;
   isActive: boolean;
   isDeleted: boolean;
+  autoJoin?: Record<
+    `${MeetingPlatform.ZOOM | MeetingPlatform.GOOGLE_MEET | MeetingPlatform.MICROSOFT_TEAMS | MeetingPlatform.WEBEX}`,
+    `${AutoJoinStatus}`
+  >;
   lastSyncAt?: Date;
   createdAt?: Date;
   updatedAt?: Date;

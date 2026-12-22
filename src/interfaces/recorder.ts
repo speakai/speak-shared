@@ -13,6 +13,7 @@ export interface IRecorderQuestion {
   answerType: RecorderAnswerType;
   options: string[];
   includeOther: boolean;
+  isTitle?: boolean;
   fieldId?: string;
 }
 
@@ -29,6 +30,7 @@ export interface IRecorderMeta {
   hideWaveform?: boolean;
   hideTitle?: boolean;
   hideDescription?: boolean;
+  showDescriptionWhileRecording?: boolean;
   hideSubmitButton?: boolean;
   submitButtonLabel?: string;
   countdown?: boolean;
