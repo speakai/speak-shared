@@ -47,3 +47,11 @@ export function formatClock(totalSeconds: number, options: { padMinutes?: boolea
   if (hours > 0) return `${hours}:${String(minutes).padStart(2, '0')}:${ss}`;
   return `${padMinutes ? String(minutes).padStart(2, '0') : minutes}:${ss}`;
 }
+
+/** Always the full form with milliseconds: `00:01:05.250`. */
+export function formatTimecode(seconds: number | null | undefined): string {
+  if (seconds == null || !Number.isFinite(seconds) || seconds < 0) return '00:00:00.000';
+  const ms = Math.round(seconds * 1000);
+  const pad = (value: number, length = 2) => String(Math.floor(value)).padStart(length, '0');
+  return `${pad(ms / 3600000)}:${pad((ms % 3600000) / 60000)}:${pad((ms % 60000) / 1000)}.${pad(ms % 1000, 3)}`;
+}

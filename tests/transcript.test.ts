@@ -11,7 +11,7 @@ import {
 } from "../src/utils/transcript.js";
 import { speakerDisplayName, speakerHue } from "../src/utils/speaker.js";
 import { escapeHtml } from "../src/utils/text.js";
-import { formatClock, formatTranscriptTime, parseTranscriptTime, toSeconds } from "../src/utils/time.js";
+import { formatClock, formatTimecode, formatTranscriptTime, parseTranscriptTime, toSeconds } from "../src/utils/time.js";
 import type { ITranscriptInstance, ITranscriptSegment } from "../src/interfaces/transcript.js";
 
 // Synthetic fixtures only
@@ -240,5 +240,19 @@ describe("formatClock", () => {
   it("can leave the minutes unpadded below an hour", () => {
     expect(formatClock(65, { padMinutes: false })).toBe("1:05");
     expect(formatClock(3725, { padMinutes: false })).toBe("1:02:05");
+  });
+});
+
+describe("formatTimecode", () => {
+  it.each([
+    [0, "00:00:00.000"],
+    [65.25, "00:01:05.250"],
+    [1.9999, "00:00:02.000"],
+    [36_061.5, "10:01:01.500"],
+    [-1, "00:00:00.000"],
+    [Number.NaN, "00:00:00.000"],
+    [null, "00:00:00.000"],
+  ])("formats %s seconds as %s", (seconds, expected) => {
+    expect(formatTimecode(seconds)).toBe(expected);
   });
 });
