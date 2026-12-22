@@ -1,7 +1,6 @@
 export * from './api.js';
 export * from './media.js';
 export * from './transcript.js';
-export * from './sourceTranscript.js';
 export * from './text.js';
 export * from './folder.js';
 export * from './integration.js';

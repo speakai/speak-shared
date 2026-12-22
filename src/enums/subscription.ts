@@ -22,30 +22,6 @@ export enum TrialTier {
   T2 = 'T2',
 }
 
-/** Why the API refused an action for a billing reason. */
-export enum BillingRefusalReason {
-  OutOfCredits = 'OUT_OF_CREDITS',
-  TrialEnded = 'TRIAL_ENDED',
-  PaymentMethodRequired = 'PAYMENT_METHOD_REQUIRED',
-  PlanFeature = 'PLAN_FEATURE',
-  PendingPayment = 'PENDING_PAYMENT',
-}
-
-export enum PaymentSource {
-  Stripe = 'stripe',
-  Paddle = 'paddle',
-  Revenuecat = 'revenuecat',
-  Invoice = 'invoice',
-}
-
-/** The state of a trial that the payment provider runs. */
-export enum SubscriptionTrialStatus {
-  Trialing = 'trialing',
-  Converted = 'converted',
-  Failed = 'failed',
-  Cancelled = 'cancelled',
-}
-
 /** Error codes the API returns when an offer cannot be claimed or bought. */
 export enum OfferErrorCode {
   OfferEnded = 'OFFER_ENDED',

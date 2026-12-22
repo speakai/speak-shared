@@ -41,19 +41,6 @@ export interface ISentenceSentiment {
   }[];
 }
 
-/** Conversation signals worked out from the transcript, speakers and sentiment of a processed call. */
-export interface IConversationMetrics {
-  /** The speaker taken to be the agent, or null when that is unclear. */
-  agentSpeakerId: string | number | null;
-  /** Questions the agent asked. */
-  questionCount: number;
-  /** Speaker changes between one sentence and the next. */
-  turnSwitches: number;
-  /** Mean compound sentiment over the last part of the call, -1 to 1. */
-  sentimentEnd: number;
-  version: number;
-}
-
 /** Revision of the transcript a payload was read at; it increases on every transcript write and is 0 for media saved before revisions existed */
 export interface IMediaTranscriptMeta {
   transcriptRevision: number;
@@ -213,13 +200,6 @@ export interface IMediaListItem {
   processingProgress: string;
   isFavorite: boolean;
   remark: string;
-  status?: string;
-  manageBy?: string;
-  privacyMode?: string;
-  fields?: IMediaFieldValue[];
-  sentiment?: Pick<ISentiment, 'document'>[];
-  count?: IMedia['count'];
-  thumbnailUrl?: string;
   createdAt: string;
   updatedAt: string;
 }

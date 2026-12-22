@@ -45,15 +45,3 @@ export enum UserActionType {
   GLOBAL_SETTINGS = 'globalSettings',
   ACCESS_ALL = 'accessAll',
 }
-
-export enum AiMemoryMode {
-  OFF = 'off',
-  LEARN = 'learn',
-  ON = 'on',
-}
-
-export enum AiSuggestionsMode {
-  OFF = 'off',
-  HIDDEN = 'hidden',
-  ON = 'on',
-}
