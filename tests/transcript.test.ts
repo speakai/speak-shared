@@ -200,6 +200,7 @@ describe("speakerDisplayName", () => {
   it.each([
     ["1", " Maya ", "Maya"],
     ["3", undefined, "Speaker 3"],
+    [0, undefined, "Speaker 0"],
     ["2", "   ", "Speaker 2"],
     ["2", "7", "Speaker 7"],
     ["host", null, "host"],

@@ -14,7 +14,7 @@ export function speakerDisplayName(
   // A bare index is what diarisation emits before anyone is named, and it can
   // arrive as the name as readily as the id — "0" on its own reads as noise.
   if (trimmed && !/^\d+$/.test(trimmed)) return trimmed;
-  const id = String(trimmed || speakerId || '').trim();
+  const id = String(trimmed || (speakerId ?? '')).trim();
   if (!id) return 'Speaker';
   return /^\d+$/.test(id) ? `Speaker ${id}` : id;
 }
