@@ -135,6 +135,8 @@ export interface IMediaStatus {
     end: string;
     inSecond: number;
   };
+  folderId?: string;
+  thumbnail?: ThumbnailView;
   createdAt: Date;
 }
 
